@@ -3,13 +3,17 @@ __pycache__/
 *.py[cod]
 *.pyo
 
-# PyInstaller build artifacts (สร้างใหม่ได้จาก build_exe.bat / TriangleSign.spec)
+# PyInstaller build artifacts (สร้างใหม่ได้จาก build_exe.bat)
 build/
 dist/
+*.spec
 *.manifest
 
 # ไฟล์ผลลัพธ์ที่โปรแกรมสร้าง
 output/
+
+# Codex/brainstorming session state
+.superpowers/
 
 # OS
 Thumbs.db
