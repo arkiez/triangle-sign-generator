@@ -14,6 +14,7 @@ output/
 
 # Codex/brainstorming session state
 .superpowers/
+.worktrees/
 
 # OS
 Thumbs.db
