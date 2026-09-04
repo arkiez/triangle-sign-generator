@@ -1,7 +1,7 @@
 # Design: Workspace Studio UI Redesign and GitHub Updater
 
 **วันที่:** 2026-09-04
-**สถานะ:** พร้อมให้ตรวจทานก่อนจัดทำ implementation plan
+**สถานะ:** อนุมัติขอบเขตฟีเจอร์; แยก implementation plan เป็น 2 ชุด
 **โปรเจกต์:** Triangle Sign Generator
 **เวอร์ชันปัจจุบัน:** 1.5.0
 
@@ -35,6 +35,74 @@
 - ไม่เพิ่ม login, telemetry, analytics หรือบริการ backend ใหม่
 - ไม่ติดตั้งอัปเดตแบบเงียบ และไม่บังคับให้เชื่อมต่ออินเทอร์เน็ตเพื่อสร้างเอกสาร
 - ไม่เปลี่ยนรูปแบบการแจกจ่ายหลักจาก one-file EXE ใน release แรกของ updater
+
+## ฟีเจอร์ที่อนุมัติสำหรับรอบนี้
+
+ฟีเจอร์ทั้งห้านี้ออกแบบสำหรับการใช้งานภายในสำนักงาน เก็บการตั้งค่าไว้ในเครื่อง และไม่มีขั้นตอน login หรือบริการออนไลน์เพิ่มเติม
+
+### 1. Preset / ชุดการตั้งค่า
+
+ผู้ใช้สร้างชื่อชุดการตั้งค่า เช่น `ป้ายฝ่ายบุคคล` หรือ `ป้ายประชุม` แล้วเรียกใช้ซ้ำจากหน้า Workspace ได้ ชุดการตั้งค่าประกอบด้วยแบบป้าย, ค่าฟอนต์, สถานะ/ตำแหน่ง/ขนาดโลโก้ และ `export_profile_id` ที่เลือกใช้ แต่ไม่เก็บชื่อบุคคลหรือแถวข้อมูลส่วนตัวไว้ใน preset
+
+- เก็บใน `%LOCALAPPDATA%\TriangleSignGenerator\presets.json`
+- มี `ค่าเริ่มต้น`, `บันทึกเป็นชุดใหม่`, `เขียนทับ`, `ทำสำเนา` และ `ลบ` พร้อม confirmation
+- ถ้า preset อ้างถึงไฟล์โลโก้ที่ไม่มีแล้ว ให้โหลดค่าที่เหลือและแสดงคำเตือนแก้ไขได้ ไม่ทำให้โปรแกรมเปิดไม่ได้
+- การกดใช้ preset ต้องอัปเดต preview และ validation state โดยไม่ลบข้อมูลที่ผู้ใช้กรอกอยู่จนกว่าจะยืนยัน
+
+### 2. ตรวจสอบข้อมูลรายชื่อ Batch
+
+เมื่อเลือกไฟล์ Excel/CSV โปรแกรมอ่าน header ผ่านกฎ normalize ที่มีอยู่ใน `data_io.py` แล้วตรวจข้อมูลเป็นรายแถว:
+
+- ตรวจ field ที่จำเป็นตามแบบป้ายที่เลือก
+- trim ช่องว่างและแจ้งค่าที่ว่าง, header ที่ไม่รู้จัก และแถวที่ซ้ำ
+- ถือว่าแถวซ้ำเมื่อค่าที่ normalize แล้วของ `ชื่อ + ตำแหน่ง + หน่วยงาน` เหมือนกัน
+- แสดงสถานะ `ผ่าน`, `ต้องแก้ไข`, `ซ้ำ` ในตาราง พร้อมข้อความสาเหตุ
+- ปุ่มสร้างไฟล์รวม/แยกถูกป้องกันเมื่อมีแถวผิด และมีทางเลือกที่ผู้ใช้กดยืนยันเองว่า `สร้างเฉพาะรายการที่ถูกต้อง`
+- ให้แก้ไขค่าบนตารางแล้วตรวจซ้ำโดยไม่ต้องเลือกไฟล์ใหม่
+
+### 3. Preview หลายหน้า
+
+ในโหมดนำเข้ารายชื่อ preview แสดงจำนวนรายการ/จำนวนหน้า, thumbnail ของแต่ละรายการ และกระดาษของรายการที่เลือก ผู้ใช้คลิกแถวหรือ thumbnail เพื่อดูข้อมูลก่อน export ได้
+
+- รายการที่มี validation error แสดงสถานะใน thumbnail และเปิดดูสาเหตุได้
+- render งานหนักแบบ background; UI แสดง progress และยัง scroll/เลือกข้อมูลส่วนอื่นได้เมื่อปลอดภัย
+- preview ใช้ output model เดียวกับการสร้าง DOCX/PDF เพื่อไม่ให้ภาพตัวอย่างกับไฟล์จริงใช้ค่าคนละชุด
+- thumbnail watermark `ตัวอย่าง` ไม่ถูกส่งออกไป และมี `พอดีกระดาษ`/zoom ที่ใช้ร่วมกับ single mode
+
+### 4. รูปแบบการส่งออก (Export Profile)
+
+Export profile คือชุดกติกาการบันทึกไฟล์ที่ตั้งชื่อและเลือกใช้ซ้ำได้ แยกจาก preset เพื่อให้เปลี่ยนรูปแบบการส่งออกโดยไม่ต้องเปลี่ยนหน้าตาป้าย
+
+แต่ละ profile เก็บ:
+
+- รูปแบบไฟล์หลัก: DOCX หรือ PDF เมื่อ capability พร้อม
+- วิธีรวมไฟล์: ไฟล์เดียว หรือแยกไฟล์ต่อราย
+- รูปแบบชื่อไฟล์ เช่น `{name}_{position}` พร้อมการแทนค่าอักขระที่ Windows ใช้ไม่ได้
+- โฟลเดอร์ปลายทางล่าสุด/ค่าเริ่มต้น
+- นโยบายไฟล์ซ้ำ: ถามทุกครั้ง, เติม timestamp, หรือข้ามรายการ
+
+profile เก็บเฉพาะการตั้งค่าใน `%LOCALAPPDATA%\TriangleSignGenerator\export_profiles.json` ไม่เก็บข้อมูลบุคคล หากโฟลเดอร์เดิมหายให้ fallback ไปยัง dialog เลือกโฟลเดอร์และแจ้งเหตุผล
+
+### 5. Update Center ผ่าน GitHub
+
+ใช้การออกแบบ updater ในหัวข้อ `GitHub updater design` ด้านล่างเป็น source of truth: ตรวจ release stable แบบ background, ดาวน์โหลด asset ที่ตรง version, ตรวจ SHA-256, ขอคำยืนยัน และติดตั้งผ่าน helper พร้อม fallback ไปหน้าดาวน์โหลดเมื่อสิทธิ์ไม่พอ
+
+Update Center เป็นส่วนรองของงานเอกสาร: ไม่บล็อก startup, ไม่ส่งข้อมูลเอกสารไปภายนอก และไม่ทำงานอัตโนมัติหลังดาวน์โหลดโดยไม่มีการยืนยัน
+
+## ลำดับการทำงานรวม
+
+```text
+เปิดโปรแกรม
+  ├─ โหลด preset/export profile และ session ล่าสุด (ถ้ามี)
+  ├─ แสดง Workspace + preview ให้ใช้งานก่อน
+  └─ ตรวจ GitHub เบื้องหลังโดยไม่ block
+
+เลือกแบบป้าย/ชุดการตั้งค่า
+  ├─ โหมดทีละคน → ตรวจ field → render preview → export
+  └─ โหมดรายชื่อ → อ่าน/normalize → validate รายแถว → preview thumbnails → export เฉพาะรายการที่ยืนยัน
+```
+
+Preset และ export profile เป็นข้อมูลการตั้งค่าแยกจากข้อมูลบุคคล ส่วน preview, validation และ export ต้องรับ state ชุดเดียวกันจาก Workspace เพื่อป้องกันผลลัพธ์ไม่ตรงกัน
 
 ## แนวทางที่เลือก
 
@@ -192,14 +260,19 @@ request มี `Accept: application/vnd.github+json`, `User-Agent: TriangleSignG
 
 - `app.py`: ประกอบ Workspace Studio, binding state, background callbacks และ update banner/dialog
 - `ui_theme.py` หรือชั้น theme ที่เหมาะสม: รวม color/font/spacing tokens และ factory ของ control ที่ใช้ร่วมกัน
+- `preset_store.py`: อ่าน/เขียน/validate preset แบบ local และจัดการ missing logo path
+- `export_profiles.py`: model, persistence และ filename rendering สำหรับ export profile
+- `batch_validation.py`: normalize/validate รายแถว, duplicate detection และผลลัพธ์ที่ UI แสดงได้โดยไม่ผูกกับ Tkinter
+- `preview_model.py`: state ของ single/batch preview, thumbnail metadata และ selected row โดยใช้ output data ชุดเดียวกับ export
 - `update_service.py`: endpoint, timeout, SemVer comparison, release asset selection, stream download และ SHA-256 verification; ไม่มี import Tkinter
 - `update_runner.py`: staging, self-hosted helper mode, wait-for-process, backup/replace/relaunch และ fallback
+- `tests/test_preset_store.py`, `tests/test_export_profiles.py`, `tests/test_batch_validation.py` และ `tests/test_preview_model.py`: ทดสอบ model/store/validation ด้วย temporary directories และ fake render results
 - `tests/test_update_service.py` และ `tests/test_update_runner.py`: ทดสอบด้วย fake HTTP/file/process seams ไม่เรียก GitHub จริงในการทดสอบปกติ
 - `build_exe.bat`: ใช้ version source เดียว, สร้าง asset ที่ชื่อแน่นอน และมีโหมด CI ที่ไม่ใช้ `pause`
 - `.github/workflows/release.yml`: build, checksum, smoke test และ publish GitHub Release
 - `README_TH.txt`: วิธีใช้งานหน้าตาใหม่, ความต้องการ Word, และวิธี fallback เมื่อติดตั้งอัปเดตอัตโนมัติไม่ได้
 
-รายละเอียดระดับ task, interface และคำสั่งทดสอบจะถูกแตกใน implementation plan หลัง spec นี้ผ่านการตรวจทาน
+เพื่อให้แต่ละส่วนทดสอบและ review ได้เป็นอิสระ จะแตกเป็นสอง implementation plans: (1) Workspace + preset/batch/preview/export profile และ (2) GitHub updater + release CI โดย plan ที่สองจะใช้ update-status interface จาก plan แรก
 
 ## เกณฑ์ยอมรับ
 
@@ -210,6 +283,10 @@ request มี `Accept: application/vnd.github+json`, `User-Agent: TriangleSignG
 - preview สะท้อนข้อมูลล่าสุด, มี empty/loading/ready/error state และไม่ทำให้ Tkinter ค้างระหว่างงานหนัก
 - palette หลักใช้ครบตาม token; ปุ่มส้มใช้ข้อความ `#2E2910`; ไม่มี emoji icon; focus state เห็นชัด
 - คำสั่งเดิมสำหรับ DOCX, Word, PDF และ Print ยังทำงานได้
+- preset บันทึกและเรียกใช้ซ้ำได้โดยไม่เก็บข้อมูลบุคคลในไฟล์ preset
+- batch validation ระบุแถวผิด/ซ้ำ, แก้ไขในตารางได้ และต้องมี explicit confirmation ก่อนข้ามแถวผิด
+- preview หลายหน้าแสดง thumbnail, selected row และจำนวนหน้าที่สอดคล้องกับ output
+- export profile สร้างชื่อไฟล์ตาม pattern, จัดการไฟล์ซ้ำตามนโยบาย และ fallback เมื่อโฟลเดอร์เดิมใช้ไม่ได้
 
 ### GitHub updater
 
@@ -218,6 +295,11 @@ request มี `Accept: application/vnd.github+json`, `User-Agent: TriangleSignG
 - update available เลือก asset ที่ตรง version, ตรวจ SHA-256 ก่อน install และไม่แก้ EXE หาก checksum ไม่ตรง
 - การติดตั้งต้องมี explicit confirmation, ปิดโปรแกรมผ่าน helper, replace/relaunch ได้ หรือ restore/fallback ได้เมื่อสิทธิ์ไม่พอ
 - release workflow สร้าง EXE และ checksum ตามชื่อที่ updater คาดหวัง และตรวจ tag กับ application version
+
+## การแยก implementation plan
+
+1. `2026-09-04-workspace-studio-features.md` — UI redesign, state model, preset, batch validation, multi-page preview และ export profile
+2. `2026-09-04-github-updater.md` — update service, download/checksum, self-hosted helper, UI status integration และ release workflow
 
 ## แผนตรวจสอบก่อนส่งมอบ
 
