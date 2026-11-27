@@ -19,7 +19,7 @@ import merge_engine as me
 import word_io as wio
 import data_io
 
-APP_VERSION = "1.5.0"
+APP_VERSION = "1.5.1"
 CREATOR = "Powered by Arkie'z K. Khositkhanawut"
 
 # ฟอนต์: ฝัง Kanit ทั้งเนื้อหาและหัวข้อ มากับโปรแกรม โหลดแบบ private
@@ -85,7 +85,7 @@ class Segmented(tk.Canvas):
     """ตัวควบคุมแบบ segmented (pill) สไตล์ Fluent/Win11 — ผูกกับ StringVar
     options = [(value, label), ...] · แบ่งช่องเท่ากันเต็มความกว้าง"""
 
-    def __init__(self, parent, variable, options, command=None, font=None, height=28):
+    def __init__(self, parent, variable, options, command=None, font=None, height=36):
         self._var = variable
         self._opts = options
         self._cmd = command
@@ -190,11 +190,11 @@ class Collapsible(tk.Frame):
         head.pack(fill="x")
         self._chev = tk.Label(head, text=("▾" if self._expanded else "▸"),
                               bg=COL_CARD, fg=COL_ACCENT, font=(HEAD_FAMILY, 11, "bold"))
-        self._chev.pack(side="left", padx=(10, 6), pady=7)
+        self._chev.pack(side="left", padx=(14, 8), pady=10)
         tk.Label(head, text=title, bg=COL_CARD, fg=COL_TEXT,
-                 font=(HEAD_FAMILY, 11, "bold")).pack(side="left", pady=7)
+                 font=(HEAD_FAMILY, 11, "bold")).pack(side="left", pady=10)
         # เนื้อหา: ใส่ widget ลงใน .body
-        self.body = ttk.Frame(self, style="TFrame", padding=(10, 0, 10, 10))
+        self.body = ttk.Frame(self, style="TFrame", padding=(14, 0, 14, 14))
         if self._expanded:
             self.body.pack(fill="both", expand=True)
         # คลิกที่ส่วนหัวส่วนไหนก็ได้ -> สลับกาง/พับ
@@ -608,7 +608,7 @@ class App(tk.Tk):
     # ------------------------------------------------------------------ UI
     def _card(self, parent, title, **kw):
         """การ์ด (LabelFrame) หัวข้อชื่อสีเข้ม แบบ Fluent (ไม่มีไอคอนนำหน้า)"""
-        lf = ttk.LabelFrame(parent, padding=9, **kw)
+        lf = ttk.LabelFrame(parent, padding=14, **kw)
         head = ttk.Frame(lf)
         ttk.Label(head, text=title, foreground=COL_TEXT,
                   font=(HEAD_FAMILY, 11, "bold")).pack(side="left")
@@ -621,12 +621,12 @@ class App(tk.Tk):
         self.header = header
         header.pack(fill="x", side="top")
         tk.Label(header, text="สร้างป้ายสามเหลี่ยม", bg=COL_HEADER, fg=COL_TEXT,
-                 font=(HEAD_FAMILY, 15, "bold")).pack(side="left", padx=(14, 0), pady=8)
-        tk.Label(header, text=f"Mail Merge · v{APP_VERSION}", bg=COL_HEADER, fg=COL_MUTED,
-                 font=(FONT_FAMILY, 9)).pack(side="right", padx=14)
+                 font=(HEAD_FAMILY, 15, "bold")).pack(side="left", padx=(18, 0), pady=12)
+        tk.Label(header, text=f"v{APP_VERSION}", bg=COL_HEADER, fg=COL_MUTED,
+                 font=(FONT_FAMILY, 9)).pack(side="right", padx=18)
         tk.Frame(self, bg=COL_BORDER, height=1).pack(fill="x", side="top")  # เส้นคั่นใต้หัว
 
-        root = ttk.Frame(self, padding=9, style="Surface.TFrame")
+        root = ttk.Frame(self, padding=12, style="Surface.TFrame")
         root.pack(fill="both", expand=True)
         root.columnconfigure(0, weight=0, minsize=430)
         root.columnconfigure(1, weight=1)
@@ -659,7 +659,7 @@ class App(tk.Tk):
                        highlightthickness=1, bd=0)
         bar.pack(fill="x")
         self.mf = bar
-        barin = ttk.Frame(bar, style="TFrame", padding=10)
+        barin = ttk.Frame(bar, style="TFrame", padding=14)
         barin.pack(fill="x")
         Segmented(barin, self.template_type,
                   [(me.TYPE1, "แบบ 1 · ชื่อ+ตำแหน่ง"), (me.TYPE2, "แบบ 2 · ชื่อ")],
@@ -695,7 +695,7 @@ class App(tk.Tk):
         # (pack/forget ใน _refresh_visibility)
         topb = ttk.Frame(self.batch_frame)
         topb.pack(fill="x")
-        ttk.Button(topb, text="📂 Choose Excel/CSV…", command=self._choose_list).pack(side="left")
+        ttk.Button(topb, text="เลือกไฟล์ Excel/CSV…", command=self._choose_list).pack(side="left")
         # ไอคอนวิธีใช้ (ⓘ) — hover เพื่อดูคำอธิบายแบบ tooltip (แทนบรรทัดข้อความยาว)
         info = tk.Label(topb, text="ⓘ", bg=COL_CARD, fg=COL_ACCENT,
                         font=(HEAD_FAMILY, 13), cursor="hand2")
@@ -735,11 +735,11 @@ class App(tk.Tk):
         editbar.pack(fill="x", pady=(0, 6))
         editbar.columnconfigure(0, weight=1)
         editbar.columnconfigure(1, weight=1)
-        ttk.Button(editbar, text="➕ เพิ่มคน", command=self._add_person
+        ttk.Button(editbar, text="เพิ่มคน", command=self._add_person
                    ).grid(row=0, column=0, sticky="ew", padx=(0, 3), pady=(0, 3))
-        ttk.Button(editbar, text="🗑 ลบที่เลือก", command=self._delete_selected
+        ttk.Button(editbar, text="ลบที่เลือก", command=self._delete_selected
                    ).grid(row=0, column=1, sticky="ew", padx=(3, 0), pady=(0, 3))
-        ttk.Button(editbar, text="🧹 ล้างทั้งหมด", command=self._clear_all
+        ttk.Button(editbar, text="ล้างทั้งหมด", command=self._clear_all
                    ).grid(row=1, column=0, columnspan=2, sticky="ew")
 
         ob = ttk.Frame(self.batch_frame)
@@ -760,7 +760,7 @@ class App(tk.Tk):
 
         rowf2 = ttk.Frame(lf)
         rowf2.pack(fill="x", pady=(8, 0))
-        ttk.Button(rowf2, text="🖼 เลือกรูป…", command=self._choose_logo).pack(side="left", padx=(0, 6))
+        ttk.Button(rowf2, text="เลือกรูป…", command=self._choose_logo).pack(side="left", padx=(0, 6))
         ttk.Button(rowf2, text="ลบรูป", command=self._clear_logo).pack(side="left")
         self.lbl_logo = ttk.Label(lf, text="ยังไม่ได้เลือกรูป", font=SMALL_FONT, foreground=COL_MUTED)
         self.lbl_logo.pack(anchor="w", pady=(8, 4))
@@ -802,15 +802,15 @@ class App(tk.Tk):
         bf.pack(fill="x", pady=(12, 0))
         bf.columnconfigure(0, weight=1)
         bf.columnconfigure(1, weight=1)
-        self.btn_preview = ttk.Button(bf, text="🔍  แสดงตัวอย่าง", style="Primary.TButton",
+        self.btn_preview = ttk.Button(bf, text="แสดงตัวอย่าง", style="Primary.TButton",
                                       command=self._on_preview)
-        self.btn_save = ttk.Button(bf, text="💾  Save .docx", style="Secondary.TButton",
+        self.btn_save = ttk.Button(bf, text="บันทึก DOCX", style="Secondary.TButton",
                                    command=self._on_save)
-        self.btn_open = ttk.Button(bf, text="📝  Open in Word", style="Secondary.TButton",
+        self.btn_open = ttk.Button(bf, text="เปิดใน Word", style="Secondary.TButton",
                                    command=self._on_open)
-        self.btn_pdf = ttk.Button(bf, text="📄  Export PDF", style="Secondary.TButton",
+        self.btn_pdf = ttk.Button(bf, text="ส่งออก PDF", style="Secondary.TButton",
                                   command=self._on_pdf)
-        self.btn_print = ttk.Button(bf, text="🖨  Print", style="Secondary.TButton",
+        self.btn_print = ttk.Button(bf, text="พิมพ์", style="Secondary.TButton",
                                     command=self._on_print)
         self.btn_preview.grid(row=0, column=0, columnspan=2, sticky="ew", pady=(0, 6))
         self.btn_save.grid(row=1, column=0, sticky="ew", padx=(0, 4), pady=3)
